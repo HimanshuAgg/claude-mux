@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+node .husky/check-secrets.js
+
+echo "🔍 Running pre-commit linting & formatting checks..."
+npx lint-staged
+
+echo "🏗️ Checking compilation..."
+npm run build
+
