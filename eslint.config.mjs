@@ -7,7 +7,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   prettier,
   {
-    ignores: ['dist/', 'node_modules/', 'bin/'],
+    ignores: ['dist/', 'node_modules/', 'bin/', '.husky/'],
   },
   {
     rules: {
