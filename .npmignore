@@ -1,0 +1,6 @@
+src/
+*.ts
+!src/api-key-helper.sh
+tsconfig.json
+.gitignore
+*.map
