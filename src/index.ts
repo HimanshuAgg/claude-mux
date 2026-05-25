@@ -36,17 +36,6 @@ import {
 
 const store = new AccountStore();
 
-function helperScriptPath(): string {
-  const candidates = [
-    path.join(__dirname, '..', 'src', 'api-key-helper.sh'),
-    path.join(__dirname, 'api-key-helper.sh'),
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return path.join(os.homedir(), '.claude-switch', 'api-key-helper.sh');
-}
-
 function maskKey(key: string): string {
   if (key.length <= 8) return '****';
   return key.slice(0, 4) + '...' + key.slice(-4);
@@ -89,7 +78,7 @@ async function cmdAdd(name?: string, apiKey?: string): Promise<void> {
       name: 'name',
       message: 'Account name (e.g. personal, work):',
       when: !name,
-      validate: (v: string) => v.trim().length > 0 ? true : 'Name cannot be empty.',
+      validate: (v: string) => (v.trim().length > 0 ? true : 'Name cannot be empty.'),
     },
     {
       type: 'password',
@@ -102,8 +91,8 @@ async function cmdAdd(name?: string, apiKey?: string): Promise<void> {
     },
   ]);
 
-  const resolvedName = (name ?? answers.name as string).trim();
-  const resolvedKey  = (apiKey ?? answers.apiKey as string).trim();
+  const resolvedName = (name ?? (answers.name as string)).trim();
+  const resolvedKey = (apiKey ?? (answers.apiKey as string)).trim();
 
   if (!validateApiKey(resolvedKey)) {
     printError('API key looks invalid (too short).');
@@ -115,14 +104,16 @@ async function cmdAdd(name?: string, apiKey?: string): Promise<void> {
 
   printSuccess(
     `Account ${chalk.bold(resolvedName)} ${isUpdate ? 'updated' : 'added'} ` +
-    chalk.gray('(API key)')
+      chalk.gray('(API key)')
   );
   if (store.getActiveName() === resolvedName) {
     printInfo(`${chalk.bold(resolvedName)} is now the active account.`);
   }
   if (!getInstalledHelperPath()) {
     console.log('');
-    printWarning('Run ' + chalk.bold('claude-mux setup') + ' once to wire API-key accounts into Claude Code.');
+    printWarning(
+      'Run ' + chalk.bold('claude-mux setup') + ' once to wire API-key accounts into Claude Code.'
+    );
   }
 }
 
@@ -155,7 +146,7 @@ async function cmdCapture(name?: string, email?: string): Promise<void> {
       name: 'name',
       message: 'Name for this account (e.g. personal, work):',
       when: !name,
-      validate: (v: string) => v.trim().length > 0 ? true : 'Name cannot be empty.',
+      validate: (v: string) => (v.trim().length > 0 ? true : 'Name cannot be empty.'),
     },
     {
       type: 'input',
@@ -165,8 +156,8 @@ async function cmdCapture(name?: string, email?: string): Promise<void> {
     },
   ]);
 
-  const resolvedName  = (name  ?? answers.name  as string).trim();
-  const resolvedEmail = (email ?? answers.email as string | undefined)?.trim() || undefined;
+  const resolvedName = (name ?? (answers.name as string)).trim();
+  const resolvedEmail = (email ?? (answers.email as string | undefined))?.trim() || undefined;
 
   const isUpdate = store.exists(resolvedName) && store.getAccount(resolvedName)?.type === 'oauth';
 
@@ -174,7 +165,7 @@ async function cmdCapture(name?: string, email?: string): Promise<void> {
 
   printSuccess(
     `Account ${chalk.bold(resolvedName)} ${isUpdate ? 'updated' : 'captured'} ` +
-    chalk.gray('(OAuth / /login)')
+      chalk.gray('(OAuth / /login)')
   );
   if (resolvedEmail) {
     printInfo(`Email: ${resolvedEmail}`);
@@ -210,7 +201,8 @@ async function cmdUse(name?: string): Promise<void> {
         choices: accounts.map((a) => ({
           name:
             chalk.bold(a.name) +
-            '  ' + chalk.gray(a.type === 'oauth' ? `OAuth${a.email ? ' · ' + a.email : ''}` : 'API key') +
+            '  ' +
+            chalk.gray(a.type === 'oauth' ? `OAuth${a.email ? ' · ' + a.email : ''}` : 'API key') +
             (store.getActiveName() === a.name ? chalk.cyan('  (active)') : ''),
           value: a.name,
         })),
@@ -263,23 +255,20 @@ function cmdList(): void {
   printDivider();
 
   for (const a of accounts) {
-    const active   = a.name === activeName;
-    const bullet   = active ? chalk.green('▶') : chalk.gray(' ');
-    const nameStr  = active ? chalk.green(chalk.bold(a.name)) : chalk.white(a.name);
-    const typeTag  = a.type === 'oauth'
-      ? chalk.blue('[oauth]')
-      : chalk.yellow('[apikey]');
-    const detail   = a.type === 'oauth'
-      ? chalk.gray(a.email ?? '')
-      : chalk.gray(maskKey(a.apiKey ?? ''));
-    const dateStr  = chalk.gray(new Date(a.updatedAt).toLocaleDateString());
+    const active = a.name === activeName;
+    const bullet = active ? chalk.green('▶') : chalk.gray(' ');
+    const nameStr = active ? chalk.green(chalk.bold(a.name)) : chalk.white(a.name);
+    const typeTag = a.type === 'oauth' ? chalk.blue('[oauth]') : chalk.yellow('[apikey]');
+    const detail =
+      a.type === 'oauth' ? chalk.gray(a.email ?? '') : chalk.gray(maskKey(a.apiKey ?? ''));
+    const dateStr = chalk.gray(new Date(a.updatedAt).toLocaleDateString());
     console.log(`  ${bullet} ${nameStr}  ${typeTag}  ${detail}  ${dateStr}`);
   }
 
   printDivider();
   console.log(
     `  ${accounts.length} account(s)` +
-    (activeName ? `  •  active: ${chalk.green(activeName)}` : '')
+      (activeName ? `  •  active: ${chalk.green(activeName)}` : '')
   );
   printDivider();
 }
@@ -288,7 +277,10 @@ function cmdList(): void {
 
 async function cmdRemove(name?: string): Promise<void> {
   const accounts = store.listAccounts();
-  if (accounts.length === 0) { printError('No accounts stored.'); process.exit(1); }
+  if (accounts.length === 0) {
+    printError('No accounts stored.');
+    process.exit(1);
+  }
 
   let resolvedName = name;
   if (!resolvedName) {
@@ -317,7 +309,10 @@ async function cmdRemove(name?: string): Promise<void> {
     },
   ]);
 
-  if (!confirm) { printInfo('Aborted.'); return; }
+  if (!confirm) {
+    printInfo('Aborted.');
+    return;
+  }
 
   const wasActive = store.getActiveName() === resolvedName;
   store.deleteAccount(resolvedName);
@@ -346,11 +341,15 @@ function cmdCurrent(): void {
   console.log(chalk.bold('  Active account'));
   printDivider();
   console.log(`  Name   ${chalk.green(chalk.bold(account.name))}`);
-  console.log(`  Type   ${account.type === 'oauth' ? chalk.blue('OAuth  (/login)') : chalk.yellow('API key')}`);
+  console.log(
+    `  Type   ${account.type === 'oauth' ? chalk.blue('OAuth  (/login)') : chalk.yellow('API key')}`
+  );
   if (account.type === 'oauth') {
     if (account.email) console.log(`  Email  ${chalk.gray(account.email)}`);
     const saved = oauthCredentialsPath(account.name);
-    console.log(`  Creds  ${chalk.gray(fs.existsSync(saved) ? '✔ saved' : '✖ missing — re-run capture')}`);
+    console.log(
+      `  Creds  ${chalk.gray(fs.existsSync(saved) ? '✔ saved' : '✖ missing — re-run capture')}`
+    );
   } else {
     console.log(`  Key    ${chalk.gray(maskKey(account.apiKey ?? ''))}`);
   }
@@ -361,11 +360,11 @@ function cmdCurrent(): void {
 // ── status ───────────────────────────────────
 
 function cmdStatus(): void {
-  const accounts    = store.listAccounts();
-  const active      = store.getActive();
-  const helper      = getInstalledHelperPath();
-  const apikeyCount = accounts.filter(a => a.type === 'apikey').length;
-  const oauthCount  = accounts.filter(a => a.type === 'oauth').length;
+  const accounts = store.listAccounts();
+  const active = store.getActive();
+  const helper = getInstalledHelperPath();
+  const apikeyCount = accounts.filter((a) => a.type === 'apikey').length;
+  const oauthCount = accounts.filter((a) => a.type === 'oauth').length;
 
   printDivider();
   console.log(chalk.bold('  claude-mux status'));
@@ -376,12 +375,14 @@ function cmdStatus(): void {
   } else {
     console.log(
       `  Accounts      ${chalk.green(accounts.length + ' stored')}` +
-      chalk.gray(`  (${apikeyCount} api-key, ${oauthCount} oauth)`)
+        chalk.gray(`  (${apikeyCount} api-key, ${oauthCount} oauth)`)
     );
   }
 
   const activeLine = active
-    ? chalk.green(active.name) + '  ' + chalk.gray(active.type === 'oauth' ? '(OAuth)' : '(API key)')
+    ? chalk.green(active.name) +
+      '  ' +
+      chalk.gray(active.type === 'oauth' ? '(OAuth)' : '(API key)')
     : chalk.yellow('none — run: claude-mux use <name>');
   console.log(`  Active        ${activeLine}`);
 
@@ -389,7 +390,9 @@ function cmdStatus(): void {
   if (apikeyCount > 0) {
     if (helper) {
       const ok = fs.existsSync(helper);
-      console.log(`  API-key setup ${ok ? chalk.green('installed ✔') : chalk.red('helper missing — re-run setup')}`);
+      console.log(
+        `  API-key setup ${ok ? chalk.green('installed ✔') : chalk.red('helper missing — re-run setup')}`
+      );
     } else {
       console.log(`  API-key setup ${chalk.yellow('not configured — run: claude-mux setup')}`);
     }
@@ -398,7 +401,9 @@ function cmdStatus(): void {
   // OAuth status
   if (oauthCount > 0) {
     const liveCredsExist = fs.existsSync(CLAUDE_CREDENTIALS_FILE);
-    console.log(`  OAuth creds   ${liveCredsExist ? chalk.green('live session exists ✔') : chalk.gray('no active session')}`);
+    console.log(
+      `  OAuth creds   ${liveCredsExist ? chalk.green('live session exists ✔') : chalk.gray('no active session')}`
+    );
   }
 
   console.log(`  Config file   ${chalk.gray(store.getConfigPath())}`);
@@ -409,7 +414,7 @@ function cmdStatus(): void {
 // ── setup ────────────────────────────────────
 
 async function cmdSetup(): Promise<void> {
-  const scriptSrc  = path.join(__dirname, '..', 'src', 'api-key-helper.sh');
+  const scriptSrc = path.join(__dirname, '..', 'src', 'api-key-helper.sh');
   const scriptDest = path.join(os.homedir(), '.claude-switch', 'api-key-helper.sh');
 
   if (!fs.existsSync(scriptDest)) {
@@ -450,7 +455,10 @@ async function cmdUnsetup(): Promise<void> {
       default: false,
     },
   ]);
-  if (!confirm) { printInfo('Aborted.'); return; }
+  if (!confirm) {
+    printInfo('Aborted.');
+    return;
+  }
 
   const removed = uninstallApiKeyHelper();
   if (removed) {
@@ -475,9 +483,11 @@ yargs(hideBin(process.argv))
     'Add an API-key account (from console.anthropic.com)',
     (y) =>
       y
-        .positional('name',    { type: 'string', describe: 'Account name (e.g. personal)' })
+        .positional('name', { type: 'string', describe: 'Account name (e.g. personal)' })
         .positional('api-key', { type: 'string', describe: 'Anthropic API key' }),
-    async (argv) => { await cmdAdd(argv.name, argv['api-key']); }
+    async (argv) => {
+      await cmdAdd(argv.name, argv['api-key']);
+    }
   )
 
   // ── capture ──────────────────────────────
@@ -486,43 +496,82 @@ yargs(hideBin(process.argv))
     'Capture your current /login session as a named OAuth account',
     (y) =>
       y
-        .positional('name',  { type: 'string', describe: 'Account name (e.g. personal)' })
+        .positional('name', { type: 'string', describe: 'Account name (e.g. personal)' })
         .option('email', { type: 'string', describe: 'Email address (display only)' }),
-    async (argv) => { await cmdCapture(argv.name, argv.email); }
+    async (argv) => {
+      await cmdCapture(argv.name, argv.email);
+    }
   )
 
   // ── use ──────────────────────────────────
   .command(
     'use [name]',
     'Switch to a stored account',
-    (y) =>
-      y.positional('name', { type: 'string', describe: 'Account name to activate' }),
-    async (argv) => { await cmdUse(argv.name); }
+    (y) => y.positional('name', { type: 'string', describe: 'Account name to activate' }),
+    async (argv) => {
+      await cmdUse(argv.name);
+    }
   )
 
   // ── list ─────────────────────────────────
-  .command('list', 'List all stored accounts', () => {}, () => { cmdList(); })
+  .command(
+    'list',
+    'List all stored accounts',
+    () => {},
+    () => {
+      cmdList();
+    }
+  )
 
   // ── remove ───────────────────────────────
   .command(
     ['remove [name]', 'delete [name]', 'rm [name]'],
     'Remove a stored account',
-    (y) =>
-      y.positional('name', { type: 'string', describe: 'Account name to remove' }),
-    async (argv) => { await cmdRemove(argv.name); }
+    (y) => y.positional('name', { type: 'string', describe: 'Account name to remove' }),
+    async (argv) => {
+      await cmdRemove(argv.name);
+    }
   )
 
   // ── current ──────────────────────────────
-  .command('current', 'Show the active account', () => {}, () => { cmdCurrent(); })
+  .command(
+    'current',
+    'Show the active account',
+    () => {},
+    () => {
+      cmdCurrent();
+    }
+  )
 
   // ── status ───────────────────────────────
-  .command('status', 'Check Claude Code integration status', () => {}, () => { cmdStatus(); })
+  .command(
+    'status',
+    'Check Claude Code integration status',
+    () => {},
+    () => {
+      cmdStatus();
+    }
+  )
 
   // ── setup ────────────────────────────────
-  .command('setup', 'Wire API-key accounts into Claude Code (one-time)', () => {}, async () => { await cmdSetup(); })
+  .command(
+    'setup',
+    'Wire API-key accounts into Claude Code (one-time)',
+    () => {},
+    async () => {
+      await cmdSetup();
+    }
+  )
 
   // ── unsetup ──────────────────────────────
-  .command('unsetup', 'Remove claude-mux from Claude Code settings', () => {}, async () => { await cmdUnsetup(); })
+  .command(
+    'unsetup',
+    'Remove claude-mux from Claude Code settings',
+    () => {},
+    async () => {
+      await cmdUnsetup();
+    }
+  )
 
   .demandCommand(1, chalk.red('Please specify a command. Run with --help for usage.'))
   .strict()
@@ -532,7 +581,7 @@ yargs(hideBin(process.argv))
   .epilog(
     chalk.gray(
       'Docs: https://github.com/your-org/claude-mux\n' +
-      'Report bugs: https://github.com/your-org/claude-mux/issues'
+        'Report bugs: https://github.com/your-org/claude-mux/issues'
     )
   )
   .parse();

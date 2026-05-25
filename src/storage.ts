@@ -29,7 +29,7 @@ export interface AccountsConfig {
 // Constants
 // ─────────────────────────────────────────────
 
-export const CONFIG_DIR  = path.join(os.homedir(), '.claude-switch');
+export const CONFIG_DIR = path.join(os.homedir(), '.claude-switch');
 export const CONFIG_FILE = path.join(CONFIG_DIR, 'accounts.json');
 
 /** Where Claude Code stores OAuth session credentials */
@@ -137,7 +137,7 @@ export class AccountStore {
     if (!fs.existsSync(src)) {
       throw new Error(
         `No credentials found at ${src}.\n` +
-        `  → Run /login inside Claude Code first, then re-run: claude-mux capture ${name}`
+          `  → Run /login inside Claude Code first, then re-run: claude-mux capture ${name}`
       );
     }
 
@@ -179,7 +179,7 @@ export class AccountStore {
     if (!fs.existsSync(src)) {
       throw new Error(
         `Saved credentials for "${name}" are missing at ${src}.\n` +
-        `  → Re-capture with: claude-mux capture ${name}`
+          `  → Re-capture with: claude-mux capture ${name}`
       );
     }
 
@@ -199,9 +199,7 @@ export class AccountStore {
   }
 
   listAccounts(): Account[] {
-    return Object.values(this.config.accounts).sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
+    return Object.values(this.config.accounts).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   setActive(name: string): void {
