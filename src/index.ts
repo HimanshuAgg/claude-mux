@@ -19,6 +19,7 @@ import inquirer from 'inquirer';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import { execSync } from 'child_process';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 
@@ -134,8 +135,25 @@ async function cmdCapture(name?: string, email?: string): Promise<void> {
   console.log('');
 
   // Check credentials exist right now
-  if (!fs.existsSync(CLAUDE_CREDENTIALS_FILE)) {
-    printError(`No active session found at ${CLAUDE_CREDENTIALS_FILE}`);
+  let sessionExists = fs.existsSync(CLAUDE_CREDENTIALS_FILE);
+  if (!sessionExists && process.platform === 'darwin') {
+    const username = os.userInfo().username || process.env.USER || '';
+    if (username) {
+      try {
+        const data = execSync(
+          `security find-generic-password -a "${username}" -w -s "Claude Code-credentials"`,
+          { stdio: ['pipe', 'pipe', 'ignore'] }
+        );
+        if (data && data.length > 0) {
+          sessionExists = true;
+        }
+      } catch {
+        // failed or missing
+      }
+    }
+  }
+  if (!sessionExists) {
+    printError(`No active session found in macOS Keychain or at ${CLAUDE_CREDENTIALS_FILE}`);
     printInfo('Run /login inside Claude Code first, then retry.');
     process.exit(1);
   }
